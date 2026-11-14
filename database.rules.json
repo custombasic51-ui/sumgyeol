@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "presence": {
+      "$room": {
+        ".read": "$room.matches(/^[a-z0-9-]{1,48}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[a-z0-9-]{1,48}$/)",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "signals": {
+      "$room": {
+        ".read": "$room.matches(/^[a-z0-9-]{1,48}$/)",
+        ".write": "auth != null && $room.matches(/^[a-z0-9-]{1,48}$/)",
+        ".validate": "newData.hasChildren(['p','d','at']) && newData.child('p').isNumber() && newData.child('d').isNumber() && newData.child('at').isNumber()",
+        "$other": { ".validate": "$other === 'p' || $other === 'd' || $other === 'at'" }
+      }
+    },
+    "feedback": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['text','updatedAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000"
+      }
+    }
+  }
+}
