@@ -6,11 +6,11 @@ window.SUMGYEOL_CONFIG = {
   // Firebase 웹 앱 설정을 붙여넣으면 실시간 인원·같이 앉기·의견 모으기가 켜져요.
   // 비워두면 혼자 쓰는 기능만 작동해요.
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    databaseURL: '',
-    projectId: '',
-    appId: ''
+    apiKey: 'AIzaSyCeV6QHdXkZ6UXY52KZhfrlx9PfsSFsigk',
+    authDomain: 'sumgyeol-8791d.firebaseapp.com',
+    databaseURL: 'https://sumgyeol-8791d-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'sumgyeol-8791d',
+    appId: '1:1029570873307:web:69c03df3f410131c4849fe'
   },
 
   // 광고(협찬). 이름을 비워두면 아무것도 보이지 않아요.
