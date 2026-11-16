@@ -14,7 +14,9 @@
         ".read": "$room.matches(/^[a-z0-9-]+$/) && $room.length <= 48",
         ".write": "auth != null && $room.matches(/^[a-z0-9-]+$/) && $room.length <= 48",
         ".validate": "newData.hasChildren(['p','d','at']) && newData.child('p').isNumber() && newData.child('d').isNumber() && newData.child('at').isNumber()",
-        "$other": { ".validate": "$other === 'p' || $other === 'd' || $other === 'at'" }
+        "$other": {
+          ".validate": "$other === 'p' || $other === 'd' || $other === 'at'"
+        }
       }
     },
     "feedback": {
@@ -22,6 +24,16 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['text','updatedAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000"
+      }
+    },
+    "stats": {
+      ".read": true,
+      "$day": {
+        ".validate": "$day.matches(/^20[0-9][0-9]-[0-1][0-9]-[0-3][0-9]$/)",
+        "$k": {
+          ".write": "auth != null && ($k === 'visits' || $k === 'returning' || $k === 'starts' || $k === 'completes' || $k === 'shares')",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        }
       }
     }
   }

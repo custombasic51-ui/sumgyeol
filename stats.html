@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>숨결 숫자</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
+<style>
+/* 한 장짜리 운영 화면: 위 = 최근 7일 핵심 숫자 4개, 아래 = 30일 막대와 표 */
+:root{--paper:#eef0ea;--card:#fff;--ink:#30352f;--dim:#757b72;--brass:#c8994f;--moss:#8fa58c;--line:rgba(48,53,47,.12);
+  --f:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#1c2133;--card:#262c40;--ink:#ece8dc;--dim:#a1a3b4;--brass:#d6aa62;--moss:#7f9a7c;--line:rgba(236,232,220,.14);color-scheme:dark}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f);padding:24px max(16px,env(safe-area-inset-left,0px)) 40px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-weight:400;font-size:1.5rem;letter-spacing:.1em;margin:0}
+.sub{color:var(--dim);font-size:.85rem;margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--card);border-radius:16px;padding:14px 16px}
+.tile b{display:block;font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.tile span{font-size:.78rem;color:var(--dim)}
+.tile small{display:block;font-size:.72rem;color:var(--dim);margin-top:4px}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.legend{display:flex;gap:14px;font-size:.78rem;color:var(--dim);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg{width:100%;height:auto;display:block}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:400}
+.empty{color:var(--dim);font-size:.9rem;padding:20px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>숨결 숫자</h1><p class="sub" id="sub">불러오는 중…</p></div>
+  <div class="tiles">
+    <div class="tile"><span>최근 7일 방문</span><b id="t-visits">–</b><small>하루에 한 번만 세요</small></div>
+    <div class="tile"><span>끝까지 한 비율</span><b id="t-done">–</b><small>시작 대비 끝까지</small></div>
+    <div class="tile"><span>다시 온 비율</span><b id="t-ret">–</b><small>방문 중 전에 왔던 사람</small></div>
+    <div class="tile"><span>공유</span><b id="t-share">–</b><small>카드·쉼표·방 링크</small></div>
+  </div>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--moss)"></i>방문</span><span><i style="background:var(--brass)"></i>끝까지 한 횟수</span></div>
+    <svg id="chart" viewBox="0 0 800 220" role="img" aria-label="최근 30일 방문과 끝까지 한 횟수"></svg>
+  </div>
+  <div class="card tbl"><table><thead><tr><th>날짜</th><th>방문</th><th>다시 옴</th><th>시작</th><th>끝까지</th><th>공유</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="sub">누가 했는지는 남기지 않고, 날짜별 횟수만 모아요.</p>
+</div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+function draw(days){
+  const svg=$('chart'),W=800,H=220,pl=34,pb=24,pt=10,n=days.length,cs=getComputedStyle(document.documentElement);
+  const max=Math.max(4,...days.map(d=>d.visits||0)),bw=(W-pl)/n;
+  const step=Math.ceil(max/4),top=step*4,y=v=>pt+(H-pt-pb)*(1-v/top);
+  let g='';
+  for(let i=0;i<=4;i++){const v=step*i;g+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${cs.getPropertyValue('--line')}"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${cs.getPropertyValue('--dim')}">${v}</text>`}
+  days.forEach((d,i)=>{const x=pl+i*bw;
+    g+=`<rect x="${x+bw*.15}" y="${y(d.visits||0)}" width="${bw*.7}" height="${H-pb-y(d.visits||0)}" rx="2" fill="${cs.getPropertyValue('--moss')}"/>`;
+    g+=`<rect x="${x+bw*.32}" y="${y(d.completes||0)}" width="${bw*.36}" height="${H-pb-y(d.completes||0)}" rx="2" fill="${cs.getPropertyValue('--brass')}"/>`;
+    if(i%5===0||i===n-1)g+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="${cs.getPropertyValue('--dim')}">${d.day.slice(5).replace('-','/')}</text>`});
+  svg.innerHTML=g;
+}
+(async()=>{
+  const cfg=(window.SUMGYEOL_CONFIG||{}).firebase;
+  if(!cfg||!cfg.apiKey||!window.firebase){$('sub').textContent='Firebase 설정이 없어서 숫자를 불러올 수 없어요';return}
+  firebase.initializeApp(cfg);
+  const snap=await firebase.database().ref('stats').orderByKey().limitToLast(30).once('value').catch(e=>null);
+  if(!snap){$('sub').textContent='숫자를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요';return}
+  const raw=snap.val()||{},days=[];
+  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
+    const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;days.push({day:k,...(raw[k]||{})})}
+  const last7=days.slice(-7),sum=(a,k)=>a.reduce((s,d)=>s+(d[k]||0),0);
+  $('t-visits').textContent=sum(last7,'visits');$('t-done').textContent=pct(sum(last7,'completes'),sum(last7,'starts'));
+  $('t-ret').textContent=pct(sum(last7,'returning'),sum(last7,'visits'));$('t-share').textContent=sum(last7,'shares');
+  $('sub').textContent=`최근 30일 · ${new Date().toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})} 기준`;
+  draw(days);
+  const rows=days.slice().reverse().filter(d=>d.visits||d.starts);
+  $('rows').innerHTML=rows.length?rows.map(d=>`<tr><td>${d.day}</td><td>${d.visits||0}</td><td>${d.returning||0}</td><td>${d.starts||0}</td><td>${d.completes||0}</td><td>${d.shares||0}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">아직 모인 숫자가 없어요. 링크를 공유하면 여기에 쌓여요</td></tr>';
+})();
+</script>
+</body>
+</html>

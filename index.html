@@ -665,7 +665,7 @@ function runStep(i){
   stepTimer=setTimeout(tick,1000);
 }
 async function start(){
-  await wakeAudio();coachDone();
+  await wakeAudio();coachDone();track('starts');
   running=true;$('go').classList.add('on');$('goIcon').setAttribute('d',STOP);$('goLabel').textContent=`그만하기 · ${fmt(dur*60)}`;
   if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(.9,ctx.currentTime,.2)}
   strike(220,1);endAt=Date.now()+dur*60000;
@@ -681,6 +681,7 @@ function stop(done){$('whisper').classList.remove('show');
   breatheTo(0,3,.025);
   $('cueText').textContent=done?'잘했어요':'준비됐나요?';
   $('cueSec').textContent=done?'오늘의 숨을 다 골랐어요':'아래 시작을 누르면 울림에 맞춰 숨을 안내해요';
+  if(done)track('completes');
   if(done&&togetherRun)crewDone();togetherRun=false;
   if(done&&sleepy){strike(220,.45);addToday();showStreak();
     if(master){master.gain.setTargetAtTime(0,ctx.currentTime+2,5);setTimeout(()=>{if(!running)master.gain.setTargetAtTime(.9,ctx.currentTime,.5)},45000)}
@@ -731,7 +732,7 @@ function startTogether(d){if(!d||typeof d!=='object'||d.at===lastGo)return;lastG
   let n=Math.ceil(Math.max(0,Math.min(5000,(+d.at||0)-Date.now()))/1000);
   const step=()=>{if(n<=0){countT=null;start();return}$('cueText').textContent=n;$('cueSec').textContent='다 같이 곧 시작해요';n--;countT=setTimeout(step,1000)};step();
   scrollTo({top:0,behavior:'smooth'})}
-$('grpLink').onclick=async()=>{const name=$('grpCode').value.trim().toLowerCase(),u=`${SHARE_URL}#r-${name}`;
+$('grpLink').onclick=async()=>{track('shares');const name=$('grpCode').value.trim().toLowerCase(),u=`${SHARE_URL}#r-${name}`;
   try{await navigator.clipboard.writeText(`같이 숨 고르러 와요 (방 ${name})\n${u}`);$('grpInfo').textContent='방 링크를 복사했어요'}catch(e){$('grpInfo').textContent=u}};
 function crewDone(){const n=(+store.get('sumgyeol-crew')||0)+1;store.set('sumgyeol-crew',String(n));showCrew()}
 function showCrew(){const n=+store.get('sumgyeol-crew')||0;$('crewCount').hidden=!n;$('crewCount').textContent=`함께한 숨 ${n}번`}
@@ -765,7 +766,7 @@ function setFace(n){const lv=n>=14?3:n>=7?2:n>=3?1:0;
   $('bowlMouth').setAttribute('d',['M117 226 Q120 228 123 226','M115 225 Q120 230 125 225','M115 225 Q120 231 125 225','M114 224 Q120 233 126 224'][lv]);
   $('bowlEyes').setAttribute('d',lv===3?'M108 222 Q111 218 114 222 M126 222 Q129 218 132 222':'M108 220 Q111 223 114 220 M126 220 Q129 223 132 220');
   document.querySelectorAll('.bck').forEach(e=>e.setAttribute('opacity',[0,.5,.7,.8][lv]))}
-$('pauseCopy').onclick=async()=>{const t=`잠깐 1분만 같이 숨 고르고 가요\n${SHARE_URL}#pause`;
+$('pauseCopy').onclick=async()=>{track('shares');const t=`잠깐 1분만 같이 숨 고르고 가요\n${SHARE_URL}#pause`;
   try{await navigator.clipboard.writeText(t);$('pauseStatus').textContent='복사됐어요. 카톡에 붙여넣어 보내세요'}
   catch(e){$('pauseStatus').textContent=`${SHARE_URL}#pause 를 복사해서 보내주세요`}};
 
@@ -806,7 +807,7 @@ async function showEndCard(){
   $('endCard').hidden=false;$('cardClose').focus();
 }
 $('cardClose').onclick=()=>{$('endCard').hidden=true};
-$('cardSave').onclick=async()=>{if(!downloads||!cardBlob)return;
+$('cardSave').onclick=async()=>{if(!downloads||!cardBlob)return;track('shares');
   try{await downloads.save({filename:'숨결-오늘의-한-문장.png',data:cardBlob});$('cardNote').textContent='저장했어요'}
   catch(e){$('cardNote').textContent=e&&e.code==='declined'?'저장을 취소했어요':'여기서는 저장이 안 돼요. 이미지를 길게 눌러 저장해 주세요';if(e&&e.code!=='declined'&&e.code!=='rate_limited')$('cardSave').hidden=true}};
 
@@ -839,6 +840,14 @@ function renderFeedback(snap){
     const t=document.createElement('div');t.textContent=v.text||'(내용 없음)';it.append(m,t);box.appendChild(it)});
 }
 
+/* ---------- 숫자 보기: 하루 집계만 남겨요 (누가 했는지는 남기지 않음) ---------- */
+let statRef=null;const statQueue=[];
+function today(){return dayKey(new Date())}
+function track(k){if(statRef)statRef(k);else statQueue.push(k)}
+function trackVisit(){const t=today(),last=store.get('sumgyeol-lastvisit');
+  if(last!==t){track('visits');if(last)track('returning');store.set('sumgyeol-lastvisit',t)}}
+trackVisit();
+
 /* ---------- 기능 연결: Claude 페이지 또는 자체 주소(Firebase) ---------- */
 function showSponsor(){if(SP&&SP.gate!==false){const g=$('gateSponsor');g.hidden=false;g.textContent='';
     g.append('오늘의 숨결은 ');const n=SP.url?Object.assign(document.createElement('a'),{href:SP.url,target:'_blank',rel:'noopener',textContent:SP.name}):document.createTextNode(SP.name);const c=SP.name.charCodeAt(SP.name.length-1);g.append(n,c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'과 함께해요':'와 함께해요')}
@@ -861,6 +870,8 @@ async function connectFirebase(cfg){
       leave:async()=>{stops.forEach(f=>f());stops=[]}}}};
   grpState();tryAutoJoin();
   presence('lobby',n=>renderCount(n));
+  statRef=k=>db.ref(`stats/${today()}/${k}`).transaction(v=>(v||0)+1).catch(()=>{});
+  statQueue.splice(0).forEach(k=>statRef(k));
   const ref=db.ref(`feedback/${uid}`);
   fbFeedback({get:()=>ref.once('value').then(s=>({exists:s.exists(),data:()=>s.val()})),set:v=>ref.set(v)});
 }
@@ -885,6 +896,14 @@ async function connectFirebase(cfg){
     if(await user.isOwner())db.collection('feedback').orderBy('updatedAt','desc').limit(200).onSnapshot(renderFeedback,()=>{});
   }catch(e){$('fbSend').textContent='복사해서 보내기'}
 })();
+const PLACE=(new URLSearchParams(location.search).get('place')||'').trim().slice(0,30);
+if(PLACE){$('gateSub').textContent=`${PLACE}에서 함께 숨 고르기`}
+function preset(pi,d,poseId,sub,btn){pauseMode=true;dur=d;mark($('durations'),$('durations').children[DURS.indexOf(d)]);pat=PATTERNS[pi];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[pi]);
+  if(poseId){setPose(POSES.find(p=>p.id===poseId));mark($('poses'),$('poses').children[POSES.findIndex(p=>p.id===poseId)])}
+  idleBtn();$('gateSub').textContent=sub;$('enter').textContent=btn}
+if(location.hash==='#cooldown'){preset(PATTERNS.findIndex(p=>p.name==='달리기 후'),3,'lotus',PLACE?`${PLACE} · 달리기 후 3분 쿨다운`:'달리기 후 3분, 숨과 심박을 가라앉혀요','쿨다운 시작');
+  setOutfit(OUTFITS.find(o=>o.id==='run'));mark($('outfits'),$('outfits').children[OUTFITS.findIndex(o=>o.id==='run')])}
+if(location.hash==='#sleep')preset(PATTERNS.findIndex(p=>p.name==='잠이 오는 숨'),5,'lie',PLACE?`${PLACE} · 잠들기 전 5분`:'잠들기 전 5분, 누워서 따라 해요','잠들기 시작');
 if(location.hash==='#pause'){pauseMode=true;dur=1;mark($('durations'),$('durations').children[0]);pat=PATTERNS[0];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[0]);
   idleBtn();$('gateSub').textContent='누군가 1분 쉼표를 보냈어요';$('enter').textContent='1분 쉬기'}
 setSpace(space);setPose(pose);setOutfit(outfit);showStreak();sizeScene();readColor();requestAnimationFrame(frame);
