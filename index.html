@@ -384,12 +384,12 @@ body:not(.outside) .gate{opacity:0;visibility:hidden}
     <div>
       <p class="label">같이 앉기</p>
       <p class="small-note" style="text-align:left" id="grpNote">방 코드를 나눠 갖고 같은 방에 들어오면, 한 사람이 눌러 다 같이 시작해요</p>
-      <div class="grp-row" id="grpRow"><input id="grpCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) run-crew-7" maxlength="40" aria-label="방 코드"><button class="sec-btn" id="grpNew" type="button">새 코드</button><button class="pri-btn" id="grpJoin" type="button">들어가기</button></div>
+      <div class="grp-row" id="grpRow"><input id="grpCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) our-group-7" maxlength="40" aria-label="방 코드"><button class="sec-btn" id="grpNew" type="button">새 코드</button><button class="pri-btn" id="grpJoin" type="button">들어가기</button></div>
       <div class="grp-on" id="grpOn" hidden><span id="grpInfo"></span><button class="pri-btn" id="grpGo" type="button">다 같이 시작</button><button class="sec-btn" id="grpLink" type="button">방 링크 복사</button><button class="sec-btn" id="grpLeave" type="button">방 나가기</button></div>
     </div>
     <div>
-      <p class="label">러닝 크루 쿨다운</p>
-      <p class="small-note" style="text-align:left">달리기 후 호흡 · 3분 · 러닝복 · 가부좌를 한 번에 맞춰요. 같은 방에 있으면 다 같이 시작할 수 있어요</p>
+      <p class="label">운동 모임 쿨다운</p>
+      <p class="small-note" style="text-align:left">운동 끝 호흡 · 3분 · 가부좌를 한 번에 맞춰요. 러닝, 요가, 필라테스, 헬스 모임 누구나 같은 방에 있으면 다 같이 시작할 수 있어요</p>
       <button class="sec-btn" id="crewSet" type="button" style="margin-top:10px">쿨다운 세트 적용</button>
     </div>
   </section>
@@ -419,7 +419,7 @@ const PATTERNS=[
   {name:'잠이 오는 숨',steps:[[IN,4,1],[HOLD,7,1],[OUT,8,0]],desc:'<b>4초</b> 들이쉬고 <b>7초</b> 참았다가 <b>8초</b> 동안 길게 내쉬어요. 누워서 해보세요.'},
   {name:'집중하기',steps:[[IN,5,1],[OUT,5,0]],desc:'<b>5초</b>씩 같은 길이로 들이쉬고 내쉬어요. 일이나 공부 전에 좋아요.'},
   {name:'아침 깨우기',steps:[[IN,4,1],[OUT,2,0]],desc:'<b>4초</b> 깊게 들이쉬고 <b>2초</b> 짧게 내쉬어요. 몸이 가볍게 깨어나요.'},
-  {name:'달리기 후',steps:[[IN,3,1],[OUT,5,0]],desc:'<b>3초</b> 들이쉬고 <b>5초</b> 내쉬며 숨과 심박을 천천히 가라앉혀요.'}
+  {name:'운동 후',steps:[[IN,3,1],[OUT,5,0]],desc:'<b>3초</b> 들이쉬고 <b>5초</b> 내쉬며 숨과 심박을 천천히 가라앉혀요.'}
 ];
 const CFG=Object.assign({siteUrl:'',firebase:null,sponsor:null,contact:''},window.SUMGYEOL_CONFIG||{});
 const SP=CFG.sponsor&&CFG.sponsor.name?CFG.sponsor:null;
@@ -773,9 +773,9 @@ $('grpLink').onclick=async()=>{track('shares');const name=$('grpCode').value.tri
   try{await navigator.clipboard.writeText(`같이 숨 고르러 와요 (방 ${name})\n${u}`);$('grpInfo').textContent='방 링크를 복사했어요'}catch(e){$('grpInfo').textContent=u}};
 function crewDone(){const n=(+store.get('sumgyeol-crew')||0)+1;store.set('sumgyeol-crew',String(n));showCrew()}
 function showCrew(){const n=+store.get('sumgyeol-crew')||0;$('crewCount').hidden=!n;$('crewCount').textContent=`함께한 숨 ${n}번`}
-$('crewSet').onclick=()=>{const i=PATTERNS.findIndex(p=>p.name==='달리기 후');pat=PATTERNS[i];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[i]);
+$('crewSet').onclick=()=>{const i=PATTERNS.findIndex(p=>p.name==='운동 후');pat=PATTERNS[i];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[i]);
   dur=3;mark($('durations'),$('durations').children[DURS.indexOf(3)]);
-  setPose(POSES[0]);mark($('poses'),$('poses').children[0]);setOutfit(OUTFITS[2]);mark($('outfits'),$('outfits').children[2]);
+  setPose(POSES[0]);mark($('poses'),$('poses').children[0]);
   if(!running)idleBtn();$('crewSet').textContent='적용됐어요';setTimeout(()=>{$('crewSet').textContent='쿨다운 세트 적용'},2000)};
 grpState();
 
@@ -953,7 +953,7 @@ if(PLACE){$('gateSub').textContent=`${PLACE}에서 함께 숨 고르기`}
 function preset(pi,d,poseId,sub,btn){pauseMode=true;dur=d;mark($('durations'),$('durations').children[DURS.indexOf(d)]);pat=PATTERNS[pi];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[pi]);
   if(poseId){setPose(POSES.find(p=>p.id===poseId));mark($('poses'),$('poses').children[POSES.findIndex(p=>p.id===poseId)])}
   idleBtn();$('gateSub').textContent=sub;$('enter').textContent=btn}
-if(location.hash==='#cooldown'){preset(PATTERNS.findIndex(p=>p.name==='달리기 후'),3,'lotus',PLACE?`${PLACE} · 달리기 후 3분 쿨다운`:'달리기 후 3분, 숨과 심박을 가라앉혀요','쿨다운 시작');
+if(location.hash==='#cooldown'){preset(PATTERNS.findIndex(p=>p.name==='운동 후'),3,'lotus',PLACE?`${PLACE} · 운동 후 3분 쿨다운`:'운동 후 3분, 숨과 심박을 가라앉혀요','쿨다운 시작');
   setOutfit(OUTFITS.find(o=>o.id==='run'));mark($('outfits'),$('outfits').children[OUTFITS.findIndex(o=>o.id==='run')])}
 if(location.hash==='#sleep')preset(PATTERNS.findIndex(p=>p.name==='잠이 오는 숨'),5,'lie',PLACE?`${PLACE} · 잠들기 전 5분`:'잠들기 전 5분, 누워서 따라 해요','잠들기 시작');
 if(location.hash==='#pause'){pauseMode=true;dur=1;mark($('durations'),$('durations').children[0]);pat=PATTERNS[0];$('patDesc').innerHTML=pat.desc;mark($('patterns'),$('patterns').children[0]);
