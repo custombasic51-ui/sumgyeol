@@ -24,5 +24,5 @@ window.SUMGYEOL_CONFIG = {
   },
 
   // 제휴·광고 문의 연락처 (선택, 페이지 맨 아래에 작게 표시)
-  contact: ''
+  contact: 'taewook1008@hanmail.net'
 };
