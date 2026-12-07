@@ -33,7 +33,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f);transition:ba
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:1.45rem;font-weight:400;letter-spacing:.12em;margin:0}
 h1 small{font-size:.8rem;letter-spacing:.04em;color:var(--ink-dim);margin-left:8px}
-.together{font-size:.78rem;color:var(--ink-dim);display:flex;align-items:center;gap:6px;text-align:right}
+.together{font-size:.9rem;color:var(--ink);display:flex;align-items:center;gap:6px;text-align:right;background:color-mix(in srgb,var(--paper,#eef0ea) 78%,transparent);border-radius:999px;padding:4px 10px}
 .together i{width:6px;height:6px;border-radius:50%;background:var(--brass);flex:none;animation:pulse 3s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
 
@@ -61,7 +61,7 @@ body.outside #me{opacity:0;transform:translateY(14px)}
 .start svg{width:15px;height:15px;fill:currentColor;flex:none}
 .start span{font-variant-numeric:tabular-nums}
 .main-btn.on{box-shadow:inset 0 0 0 1px var(--line)}
-.ghost{font:.8rem var(--f);color:var(--ink-dim);background:none;border:0;cursor:pointer;padding:4px 0;text-align:right}
+.ghost{font:.95rem var(--f);color:var(--ink);background:color-mix(in srgb,var(--paper,#eef0ea) 78%,transparent);border:1px solid var(--line);border-radius:999px;cursor:pointer;padding:6px 14px;min-height:36px;text-align:center}
 button:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 
 .sheet{background:var(--sheet);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:22px;padding:18px 18px 20px;display:flex;flex-direction:column;gap:18px}
